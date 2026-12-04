@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_SETTINGS, siteOf, frameSite, isDarkFor, toggleSite, themeOf, withDefaults } from '../src/lib/settings.js';
+import { DEFAULT_SETTINGS, siteOf, frameSite, isDarkFor, modeFor, setSiteMode, toggleLight, toggleSite, themeOf, withDefaults } from '../src/lib/settings.js';
 
 test('the site of a URL is its host name without www', () => {
   assert.equal(siteOf('https://www.example.com/a?b=1'), 'example.com');
@@ -88,4 +88,45 @@ test('theme values outside the slider range are clamped', () => {
 test('stored settings missing a theme value get the default', () => {
   const settings = withDefaults({ theme: { brightness: 80 } });
   assert.deepEqual(settings.theme, { brightness: 80, contrast: 100, sepia: 0, grayscale: 0 });
+});
+
+test('a site with no choice of its own follows the default', () => {
+  assert.equal(modeFor(DEFAULT_SETTINGS, 'example.com'), 'dark');
+  assert.equal(modeFor({ ...DEFAULT_SETTINGS, enabled: false }, 'example.com'), 'original');
+});
+
+test('a site set to light is light, and not dark', () => {
+  const settings = setSiteMode(DEFAULT_SETTINGS, 'leetcode.com', 'light');
+  assert.equal(modeFor(settings, 'leetcode.com'), 'light');
+  assert.equal(isDarkFor(settings, 'leetcode.com'), false);
+});
+
+test('a site set to light leaves other sites alone', () => {
+  const settings = setSiteMode(DEFAULT_SETTINGS, 'leetcode.com', 'light');
+  assert.equal(modeFor(settings, 'other.com'), 'dark');
+});
+
+test('a site set to the same mode as the default loses its own choice', () => {
+  const light = setSiteMode(DEFAULT_SETTINGS, 'leetcode.com', 'light');
+  assert.deepEqual(setSiteMode(light, 'leetcode.com', 'dark').sites, {});
+});
+
+test('a site can be set to original while every other site is dark', () => {
+  const settings = setSiteMode(DEFAULT_SETTINGS, 'example.com', 'original');
+  assert.equal(modeFor(settings, 'example.com'), 'original');
+});
+
+test('switching light on a light site returns it to the default', () => {
+  const light = toggleLight(DEFAULT_SETTINGS, 'leetcode.com');
+  assert.equal(modeFor(light, 'leetcode.com'), 'light');
+  assert.deepEqual(toggleLight(light, 'leetcode.com').sites, {});
+});
+
+test('switching dark on a light site makes it dark', () => {
+  const light = setSiteMode({ ...DEFAULT_SETTINGS, enabled: false }, 'leetcode.com', 'light');
+  assert.equal(modeFor(toggleSite(light, 'leetcode.com'), 'leetcode.com'), 'dark');
+});
+
+test('a page with no site is always original', () => {
+  assert.equal(modeFor(DEFAULT_SETTINGS, null), 'original');
 });

@@ -1,4 +1,4 @@
-import { withDefaults, siteOf, toggleSite } from './lib/settings.js';
+import { withDefaults, siteOf, toggleSite, toggleLight } from './lib/settings.js';
 
 async function loadSettings() {
   return withDefaults((await chrome.storage.local.get('settings')).settings);
@@ -52,6 +52,10 @@ const commands = {
   'toggle-site': async () => {
     const site = await activeSite();
     if (site) await saveSettings(toggleSite(await loadSettings(), site));
+  },
+  'light-site': async () => {
+    const site = await activeSite();
+    if (site) await saveSettings(toggleLight(await loadSettings(), site));
   },
 };
 

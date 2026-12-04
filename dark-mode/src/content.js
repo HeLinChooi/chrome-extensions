@@ -1,8 +1,10 @@
 import { sendMessage } from './native.js';
 import { enable, disable, setFetchMethod } from 'darkreader';
-import { withDefaults, frameSite, isDarkFor, themeOf } from './lib/settings.js';
+import { withDefaults, frameSite, modeFor, themeOf } from './lib/settings.js';
+import { LIGHT_CSS } from './lib/light.js';
 
 const site = frameSite(location);
+const isTopFrame = window === window.top;
 
 /**
  * A content script cannot read a stylesheet from another origin, because of
@@ -16,8 +18,23 @@ setFetchMethod(async (url) => {
   return new Response(bytes, { headers: { 'content-type': reply.contentType } });
 });
 
+const lightStyle = document.createElement('style');
+lightStyle.id = 'dark-mode-extension-light';
+lightStyle.textContent = LIGHT_CSS;
+
+/**
+ * Light mode inverts the whole top page once. An iframe is part of that page,
+ * so it is inverted with it, and must not invert itself a second time.
+ */
+function setLight(on) {
+  if (on && isTopFrame) document.documentElement.append(lightStyle);
+  else lightStyle.remove();
+}
+
 function apply(settings) {
-  if (isDarkFor(settings, site)) enable(themeOf(settings));
+  const mode = modeFor(settings, site);
+  setLight(mode === 'light');
+  if (mode === 'dark') enable(themeOf(settings));
   else disable();
 }
 

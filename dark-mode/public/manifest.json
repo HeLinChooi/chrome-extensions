@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Dark Mode",
-  "version": "0.1.4",
-  "description": "Turns every website dark, using the Dark Reader engine. Per-site switch, brightness, contrast and sepia.",
+  "version": "0.2.0",
+  "description": "Turns every website dark, using the Dark Reader engine. Per-site dark, light or original, brightness, contrast and sepia.",
   "permissions": ["storage", "tabs"],
   "host_permissions": ["<all_urls>"],
   "background": {
@@ -26,6 +26,10 @@
     "toggle-site": {
       "suggested_key": { "default": "Alt+Shift+A" },
       "description": "Turn dark mode on or off for the current site"
+    },
+    "light-site": {
+      "suggested_key": { "default": "Alt+Shift+L" },
+      "description": "Turn the current site light, or back to the default"
     }
   },
   "action": {

@@ -9,10 +9,18 @@ its `darkreader` npm package.
 - **Every site is dark by default.** Dark Reader reads each page's stylesheets
   and writes a dark version of every colour. It does not simply invert the
   page, so images and videos keep their real colours.
-- **A switch for the current site**, in the popup or with **Alt+Shift+A**. It
-  works in both directions: it can turn one site light while the rest are
-  dark, or turn one site dark while the rest are light. The choice is
-  remembered for that site. Iframes follow the page they are in.
+- **Three modes for the current site**, in the popup: **Dark**, **Light** and
+  **Original**. The choice is remembered for that site. Iframes follow the
+  page they are in.
+  - **Alt+Shift+A** switches the site between dark and not dark.
+  - **Alt+Shift+L** switches it to light, and back to the default.
+- **Light turns a site that is dark by itself light**, such as LeetCode in its
+  dark theme. Dark Reader's own light mode keeps dark colours dark, so it
+  cannot do this. Instead `src/lib/light.js` inverts the whole page, then
+  inverts pictures and videos a second time, so they keep their real colours.
+  A diagram with black lines on a transparent background is then readable,
+  because the page behind it is light. Use Original on a site that is
+  already light: Light would make it dark.
 - **A switch for all other sites**, in the popup or with **Alt+Shift+D**. It
   sets the default for every site without its own choice. Turn it off to keep
   the web light and make only the sites you choose dark.
@@ -46,6 +54,10 @@ script uses that.
   Policy. On those sites the console shows a CSP error from Dark Reader, and
   styles that the page adds from JavaScript may stay light. The page itself is
   still dark.
+- In Light mode, colours set by the page change shade a little (a green can
+  come out darker), because invert and hue-rotate do not cancel exactly.
+  Pictures set as CSS background images stay inverted. The brightness and
+  other sliders apply only to Dark.
 - Chrome's own pages (`chrome://…`) and the Chrome Web Store cannot be changed
   by any extension.
 

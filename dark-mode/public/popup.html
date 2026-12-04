@@ -6,7 +6,15 @@
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
-  <label class="switch" id="siteRow"><span>Dark on <strong id="site"></strong></span><input id="siteOn" type="checkbox" /></label>
+  <div class="siteRow" id="siteRow">
+    <span><strong id="site"></strong></span>
+    <div class="modes" role="radiogroup" aria-label="Mode for this site">
+      <label><input type="radio" name="mode" value="dark" />Dark</label>
+      <label><input type="radio" name="mode" value="light" />Light</label>
+      <label><input type="radio" name="mode" value="original" />Original</label>
+    </div>
+    <small>Light turns a dark site light. Original is the page as the site made it.</small>
+  </div>
   <label class="switch"><span>Dark on all other sites<small>Sites you switch on their own keep their choice.</small></span><input id="enabled" type="checkbox" /></label>
   <p id="noSite" class="muted" hidden>This page cannot be changed by extensions.</p>
 
@@ -17,7 +25,7 @@
   <label class="slider">Grayscale <input id="grayscale" type="range" min="0" max="100" /><output></output></label>
   <button id="reset">Reset theme</button>
 
-  <p class="muted keys">Alt+Shift+A switches this site. Alt+Shift+D switches all other sites.</p>
+  <p class="muted keys">Alt+Shift+A switches this site dark. Alt+Shift+L switches it light. Alt+Shift+D switches all other sites.</p>
 
   <script type="module" src="popup.js"></script>
 </body>

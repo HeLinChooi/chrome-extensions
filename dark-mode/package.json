@@ -1,6 +1,6 @@
 {
   "name": "dark-mode",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "private": true,
   "description": "Chrome extension that turns every website dark, using the Dark Reader engine.",
   "type": "module",

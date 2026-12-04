@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, LIMITS, withDefaults, siteOf, isDarkFor, toggleSite } from '../lib/settings.js';
+import { DEFAULT_SETTINGS, LIMITS, withDefaults, siteOf, modeFor, setSiteMode } from '../lib/settings.js';
 
 const $ = (id) => document.getElementById(id);
 const SLIDERS = Object.keys(LIMITS);
@@ -19,7 +19,8 @@ function render(settings) {
   $('siteRow').hidden = site === null;
   $('noSite').hidden = site !== null;
   $('site').textContent = site ?? '';
-  $('siteOn').checked = isDarkFor(settings, site);
+  const mode = modeFor(settings, site);
+  for (const radio of document.querySelectorAll('input[name="mode"]')) radio.checked = radio.value === mode;
   for (const key of SLIDERS) {
     $(key).value = String(settings.theme[key]);
     $(key).nextElementSibling.textContent = String(settings.theme[key]);
@@ -27,7 +28,9 @@ function render(settings) {
 }
 
 $('enabled').addEventListener('change', async () => save({ ...(await load()), enabled: $('enabled').checked }));
-$('siteOn').addEventListener('change', async () => save(toggleSite(await load(), site)));
+for (const radio of document.querySelectorAll('input[name="mode"]')) {
+  radio.addEventListener('change', async () => save(setSiteMode(await load(), site, radio.value)));
+}
 $('reset').addEventListener('click', async () => save({ ...(await load()), theme: { ...DEFAULT_SETTINGS.theme } }));
 
 for (const key of SLIDERS) {

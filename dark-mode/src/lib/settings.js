@@ -47,16 +47,40 @@ export function frameSite(location) {
   return siteOf(ancestors.length ? ancestors[ancestors.length - 1] : location.href);
 }
 
-export function isDarkFor(settings, site) {
-  if (site === null) return false;
-  return settings.sites[site] ?? settings.enabled;
+// How each mode is stored in `sites`. true and false are the values from before light mode existed.
+const STORED = { dark: true, original: false, light: 'light' };
+
+/**
+ * What a site looks like: 'dark' (Dark Reader), 'light' (a dark site turned
+ * light) or 'original' (the page as the site made it).
+ */
+export function modeFor(settings, site) {
+  if (site === null) return 'original';
+  const stored = settings.sites[site] ?? settings.enabled;
+  if (stored === 'light') return 'light';
+  return stored ? 'dark' : 'original';
 }
 
-/** Flips one site. A site switched back to match the default loses its own choice. */
-export function toggleSite(settings, site) {
-  const dark = !isDarkFor(settings, site);
+export function isDarkFor(settings, site) {
+  return modeFor(settings, site) === 'dark';
+}
+
+/** Sets one site's mode. A site set to the same mode as the default loses its own choice. */
+export function setSiteMode(settings, site, mode) {
   const { [site]: _old, ...sites } = settings.sites;
-  return { ...settings, sites: dark === settings.enabled ? sites : { ...sites, [site]: dark } };
+  const defaultMode = settings.enabled ? 'dark' : 'original';
+  return { ...settings, sites: mode === defaultMode ? sites : { ...sites, [site]: STORED[mode] } };
+}
+
+/** Switches one site between dark and not dark. A light site becomes dark. */
+export function toggleSite(settings, site) {
+  return setSiteMode(settings, site, isDarkFor(settings, site) ? 'original' : 'dark');
+}
+
+/** Switches one site to light, or from light back to the default. */
+export function toggleLight(settings, site) {
+  if (modeFor(settings, site) === 'light') return setSiteMode(settings, site, settings.enabled ? 'dark' : 'original');
+  return setSiteMode(settings, site, 'light');
 }
 
 /** The theme in the shape `DarkReader.enable` takes. */
