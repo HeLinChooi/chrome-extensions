@@ -12,6 +12,8 @@ const titleEl = document.getElementById('title');
 const metaEl = document.getElementById('meta');
 const startEl = document.getElementById('start');
 const stopEl = document.getElementById('stop');
+const turnEl = document.getElementById('turn');
+const shortcutEl = document.getElementById('shortcut');
 const statusEl = document.getElementById('status');
 const conversationEl = document.getElementById('conversation');
 const thinkingEl = document.getElementById('thinking');
@@ -75,6 +77,8 @@ function setStatus(next) {
   const running = next.state !== 'stopped';
   startEl.hidden = running;
   stopEl.hidden = !running;
+  // Only on the tab whose problem is being interviewed.
+  turnEl.hidden = !running || next.slug !== snapshot?.slug;
   startEl.disabled = !snapshot || running;
   statusEl.textContent = statusText(next, snapshot?.slug ?? null);
   // At the end of the conversation, where Coin is reading, not at the top.
@@ -92,6 +96,9 @@ function connect() {
   events.addEventListener('interviewer', (event) => {
     const { atMs, text, hintLevel } = JSON.parse(event.data);
     addLine('interviewer', atMs, hintLevel > 0 ? `${text} (hint ${hintLevel})` : text);
+  });
+  events.addEventListener('turn', (event) => {
+    addLine('note', JSON.parse(event.data).atMs, 'You handed the turn to the interviewer.');
   });
   events.addEventListener('stage', (event) => {
     metaEl.textContent = `${snapshot?.language ?? ''} · stage: ${JSON.parse(event.data).stage}`;
@@ -114,6 +121,16 @@ startEl.addEventListener('click', async () => {
     addLine('error', null, `Could not start: ${error.message}`);
     startEl.disabled = false;
   }
+});
+
+turnEl.addEventListener('click', () => {
+  post('/turn').catch((error) => addLine('error', null, `Could not hand over the turn: ${error.message}`));
+});
+
+// Show the shortcut Chrome really assigned; it can be changed at chrome://extensions/shortcuts.
+chrome.commands.getAll().then((commands) => {
+  const key = commands.find((command) => command.name === 'your-turn')?.shortcut;
+  shortcutEl.textContent = key || 'no shortcut set';
 });
 
 stopEl.addEventListener('click', async () => {

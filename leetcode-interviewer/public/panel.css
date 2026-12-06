@@ -61,6 +61,13 @@ button:disabled {
   cursor: default;
 }
 
+kbd {
+  font: inherit;
+  padding: 0 4px;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+}
+
 #stop {
   background: transparent;
   color: var(--accent);

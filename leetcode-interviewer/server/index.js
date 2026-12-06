@@ -18,7 +18,9 @@ import { startMic } from './mic.js';
 import { decide, MODEL } from './interviewer.js';
 
 const PORT = 8737;
-const TURNS = { turnEndMs: 2500, textTurnEndMs: 5000, longSilenceMs: 60000 };
+// flushMs is longer than the mic's 700 ms utterance split, so after "Your turn"
+// the last words reach Whisper before Claude is asked.
+const TURNS = { turnEndMs: 2500, textTurnEndMs: 5000, longSilenceMs: 60000, flushMs: 800, turnWaitMs: 6000 };
 const SESSIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), 'recordings', 'sessions');
 
 const whisper = await startWhisper();
@@ -81,11 +83,13 @@ async function tick() {
     textQuietMs: Date.now() - current.lastTextAt,
     newSpeech: current.newSpeech,
     nudged: current.nudged,
+    sinceTurnPressMs: current.turnPressedAt === null ? null : Date.now() - current.turnPressedAt,
   });
   if (!event) return;
 
   current.calling = true;
   current.newSpeech = false;
+  if (event === 'your-turn') current.turnPressedAt = null;
   if (event === 'long-silence') current.nudged = true;
   sendStatus('thinking');
   try {
@@ -119,6 +123,7 @@ async function start({ slug, language, code }) {
     lastTextAt: Date.now(),
     transcript: [], interviewer: [], decisions: [], pieces: [],
     hintsGiven: 0, newSpeech: false, nudged: false,
+    turnPresses: [], turnPressedAt: null,
     pendingTranscripts: 0, calling: false,
   };
   mic = startMic(onUtterance);
@@ -131,7 +136,7 @@ function stop() {
   mic = null;
   mkdirSync(SESSIONS_DIR, { recursive: true });
   const file = join(SESSIONS_DIR, `${new Date(session.startedAt).toISOString().replace(/[:.]/g, '-')}-${session.slug}.json`);
-  const { pendingTranscripts, calling, newSpeech, nudged, lastTextAt, ...record } = session;
+  const { pendingTranscripts, calling, newSpeech, nudged, lastTextAt, turnPressedAt, ...record } = session;
   writeFileSync(file, JSON.stringify({ model: MODEL, endedAtMs: elapsedMs(), ...record }, null, 2));
   session = null;
   sendStatus('stopped');
@@ -172,6 +177,17 @@ const server = createServer(async (request, response) => {
     if (request.method === 'POST' && request.url === '/stop') {
       const file = stop();
       response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ file }));
+      return;
+    }
+    // "Your turn": the interviewer replies as soon as the last words are transcribed.
+    if (request.method === 'POST' && request.url === '/turn') {
+      if (session && session.turnPressedAt === null) {
+        session.turnPressedAt = Date.now();
+        const line = { atMs: elapsedMs() };
+        session.turnPresses.push(line.atMs);
+        send('turn', line);
+      }
+      response.writeHead(204).end();
       return;
     }
     if (request.method === 'POST' && request.url === '/snapshot') {

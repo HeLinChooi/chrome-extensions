@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "LeetCode Interviewer",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "A mock interviewer that listens while you solve a LeetCode problem out loud.",
   "permissions": [
     "sidePanel"
@@ -38,5 +38,14 @@
   ],
   "action": {
     "default_title": "LeetCode Interviewer"
+  },
+  "commands": {
+    "your-turn": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Y",
+        "mac": "Command+Shift+Y"
+      },
+      "description": "Your turn: the interviewer replies now"
+    }
   }
 }

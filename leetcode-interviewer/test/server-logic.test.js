@@ -4,9 +4,9 @@ import { nextEvent } from '../server/lib/turns.js';
 import { wavFile } from '../server/lib/wav.js';
 import { problemText } from '../server/lib/problem.js';
 import { isTrustedRequest } from '../server/lib/origin.js';
-import { userContent } from '../server/lib/prompt.js';
+import { userContent, SYSTEM_PROMPT } from '../server/lib/prompt.js';
 
-const turns = { turnEndMs: 2500, textTurnEndMs: 5000, longSilenceMs: 60000 };
+const turns = { turnEndMs: 2500, textTurnEndMs: 5000, longSilenceMs: 60000, flushMs: 800, turnWaitMs: 6000, sinceTurnPressMs: null };
 
 test('a pause after new speech ends the turn', () => {
   assert.equal(nextEvent({ ...turns, silentMs: 2500, textQuietMs: 2500, newSpeech: true, nudged: false }), 'turn-end');
@@ -37,6 +37,20 @@ test('a long silence asks once', () => {
 
 test('a long silence is measured by text, so noise does not hide it', () => {
   assert.equal(nextEvent({ ...turns, silentMs: 0, textQuietMs: 60000, newSpeech: false, nudged: false }), 'long-silence');
+});
+
+// The "Your turn" button: Coin hands over the turn, and the interviewer must reply.
+test('after "Your turn", the reply waits until the last words have been cut off and sent to Whisper', () => {
+  assert.equal(nextEvent({ ...turns, sinceTurnPressMs: 300, silentMs: 300, textQuietMs: 300, newSpeech: true, nudged: false }), null);
+  assert.equal(nextEvent({ ...turns, sinceTurnPressMs: 900, silentMs: 800, textQuietMs: 900, newSpeech: true, nudged: false }), 'your-turn');
+});
+
+test('after "Your turn", typing noise cannot hold the reply longer than 6 s', () => {
+  assert.equal(nextEvent({ ...turns, sinceTurnPressMs: 6000, silentMs: 0, textQuietMs: 6000, newSpeech: false, nudged: false }), 'your-turn');
+});
+
+test('"Your turn" comes before the other events', () => {
+  assert.equal(nextEvent({ ...turns, sinceTurnPressMs: 1000, silentMs: 60000, textQuietMs: 60000, newSpeech: true, nudged: false }), 'your-turn');
 });
 
 test('a WAV file is a 44-byte header for 16 kHz mono 16-bit, then the samples', () => {
@@ -83,6 +97,12 @@ const session = {
   code: 'class Solution: pass',
   hintsGiven: 1,
 };
+
+test('the interviewer is told that "Your turn" always needs a reply', () => {
+  assert.match(SYSTEM_PROMPT, /"your-turn": he pressed the "Your turn" button/);
+  assert.match(SYSTEM_PROMPT, /On "your-turn", always speak/);
+  assert.match(userContent(session, 'your-turn', 90000)[1].text, /Event: your-turn/);
+});
 
 test('the problem comes first and is the cached block, so the cache survives each new turn', () => {
   const [problem, rest] = userContent(session, 'turn-end', 90000);

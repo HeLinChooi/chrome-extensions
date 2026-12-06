@@ -143,3 +143,18 @@ microphone permission, and macOS can refuse it without a prompt, recording
 silence. Started from a terminal, it uses the terminal's permission, which
 talk-timer already uses.
 **Status**: Complete
+
+## Stage 6: "Your turn"
+**Goal**: Coin decides when the interviewer replies, as a candidate does by
+stopping and waiting.
+**Success Criteria**: A "Your turn" button in the panel, and a shortcut
+(⌘⇧Y, set in chrome://extensions/shortcuts) that works while the editor has
+the focus. After a press, the interviewer always replies. It first waits
+800 ms of microphone quiet, so his last words are cut off and transcribed
+(the mic splits at 700 ms), but never more than 6 s.
+**Tests**: `nextEvent` tests for the wait, the 6 s limit, and priority over
+the other events. The prompt test checks that "your-turn" always gets a reply.
+- 6 Dec 2026: unit tests pass. The live check of a reply could not run: the
+  API key file was refused with 401 (invalid key). Copy the key again
+  (README, "The API key").
+**Status**: In Progress: waiting for a live reply once the key is replaced.
