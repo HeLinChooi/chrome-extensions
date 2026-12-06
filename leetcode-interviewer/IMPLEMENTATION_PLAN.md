@@ -128,3 +128,18 @@ verification, communication), each point quoting Coin with a timestamp.
 `knowledge-base/docs/career/interviews/record/`, never to this public repo.
 **Tests**: One real mock by Coin, end to end.
 **Status**: Not Started
+
+## Stage 5: One command to start
+**Goal**: No terminal to keep open, and no file or script to remember.
+**Success Criteria**: `interview` starts the server in the background and
+says when Whisper is loaded; `interview stop` stops it and saves a running
+interview; `interview log` shows its output. The panel names the command when
+the server is not running.
+**Tests**: Run `interview`, `interview` again (already running), `interview
+stop`, `interview stop` again (not running).
+- 6 Dec 2026: all four gave the expected message; Whisper loaded in about 2 s.
+**Decision (6 Dec 2026)**: not launchd. A launchd agent would need its own
+microphone permission, and macOS can refuse it without a prompt, recording
+silence. Started from a terminal, it uses the terminal's permission, which
+talk-timer already uses.
+**Status**: Complete

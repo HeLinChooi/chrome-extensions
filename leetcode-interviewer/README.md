@@ -45,11 +45,26 @@ command line. `umask 077` makes the file readable only by you.
 
 ## Running an interview
 
+Once, after each change to the extension:
+
 ```bash
 npm install
 npm run build      # then load dist/ with Load unpacked in chrome://extensions
-npm start          # the local server; leave it running
+ln -sf "$PWD/bin/interview" ~/.local/bin/interview
 ```
+
+Each time you practise, type in any terminal:
+
+```bash
+interview          # starts the server in the background; the terminal can close
+interview stop     # when you are done for the day
+interview log      # the server's last lines, if something looks wrong
+```
+
+The server runs from the terminal's session, so it uses the terminal's
+microphone permission, as `talk start` does. A server started by launchd at
+login would need its own permission, which macOS may refuse without asking,
+leaving the recording silent.
 
 Open a LeetCode problem, click the toolbar icon to open the side panel, and
 click **Start interview**. Talk through the problem out loud. The panel shows

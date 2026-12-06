@@ -101,7 +101,7 @@ function connect() {
   });
   // EventSource reconnects by itself; this only says why nothing is happening.
   events.onerror = () => {
-    if (events.readyState !== EventSource.OPEN) statusEl.textContent = 'Server not running: npm start';
+    if (events.readyState !== EventSource.OPEN) statusEl.textContent = 'Server not running. In a terminal, type: interview';
   };
 }
 
