@@ -16,6 +16,7 @@ import { fetchProblem } from './lib/problem.js';
 import { startWhisper, transcribe } from './whisper.js';
 import { startMic } from './mic.js';
 import { decide, MODEL } from './interviewer.js';
+import { codeOnly, talkingChecks, scorecardMarkdown } from './lib/checks.js';
 
 const PORT = 8737;
 // flushMs is longer than the mic's 700 ms utterance split, so after "Your turn"
@@ -122,6 +123,8 @@ async function start({ slug, language, code, mode }) {
   const problem = await fetchProblem(slug);
   session = {
     slug, problem, language, code,
+    // When code other than comments first changes: the end of "before code" for the talking checks.
+    startCode: code, firstCodeAtMs: null,
     mode: MODES.includes(mode) ? mode : 'button',
     modeChanges: [],
     startedAt: Date.now(),
@@ -135,17 +138,21 @@ async function start({ slug, language, code, mode }) {
   sendStatus('listening');
 }
 
+/** Saves the session as JSON and its scorecard as Markdown, beside each other. */
 function stop() {
   if (!session) return null;
   mic.stop();
   mic = null;
   mkdirSync(SESSIONS_DIR, { recursive: true });
-  const file = join(SESSIONS_DIR, `${new Date(session.startedAt).toISOString().replace(/[:.]/g, '-')}-${session.slug}.json`);
-  const { pendingTranscripts, calling, newSpeech, nudged, lastTextAt, turnPressedAt, ...record } = session;
-  writeFileSync(file, JSON.stringify({ model: MODEL, endedAtMs: elapsedMs(), ...record }, null, 2));
+  const base = join(SESSIONS_DIR, `${new Date(session.startedAt).toISOString().replace(/[:.]/g, '-')}-${session.slug}`);
+  const { pendingTranscripts, calling, newSpeech, nudged, lastTextAt, turnPressedAt, ...rest } = session;
+  const record = { model: MODEL, endedAtMs: elapsedMs(), ...rest };
+  const result = talkingChecks(record);
+  writeFileSync(`${base}.json`, JSON.stringify({ ...record, talkingChecks: result }, null, 2));
+  writeFileSync(`${base}.md`, scorecardMarkdown(record, result));
   session = null;
   sendStatus('stopped');
-  return file;
+  return { file: `${base}.json`, scorecard: `${base}.md`, checks: result.checks };
 }
 
 async function readJson(request) {
@@ -180,8 +187,7 @@ const server = createServer(async (request, response) => {
       return;
     }
     if (request.method === 'POST' && request.url === '/stop') {
-      const file = stop();
-      response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ file }));
+      response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(stop() ?? {}));
       return;
     }
     // "Your turn": the interviewer replies as soon as the last words are transcribed.
@@ -207,7 +213,10 @@ const server = createServer(async (request, response) => {
     }
     if (request.method === 'POST' && request.url === '/snapshot') {
       const { slug, language, code } = await readJson(request);
-      if (session && slug === session.slug) Object.assign(session, { language, code });
+      if (session && slug === session.slug) {
+        Object.assign(session, { language, code });
+        if (session.firstCodeAtMs === null && codeOnly(code) !== codeOnly(session.startCode)) session.firstCodeAtMs = elapsedMs();
+      }
       response.writeHead(204).end();
       return;
     }
@@ -223,8 +232,8 @@ setInterval(tick, 250);
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, () => {
-    const file = stop();
-    if (file) console.log(`Session saved to ${file}`);
+    const saved = stop();
+    if (saved) console.log(`Session saved to ${saved.scorecard}`);
     whisper.kill();
     process.exit(0);
   });

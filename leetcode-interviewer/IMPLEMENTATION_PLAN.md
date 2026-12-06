@@ -122,6 +122,8 @@ indexes, without giving the answer.
 **Status**: In Progress. Waiting for Coin's first live mock.
 
 ## Stage 4: Scorecard
+(6 Dec 2026: the talking checks are in Stage 8. The rubric written by Claude
+is still to do.)
 **Goal**: A scorecard on the four rubric categories (problem solving, coding,
 verification, communication), each point quoting Coin with a timestamp.
 **Success Criteria**: Saved as markdown with the transcript to
@@ -170,3 +172,23 @@ complexity, or something wrong. Each change is saved in the session.
 nothing; the button still gets a reply.
 - 6 Dec 2026: unit tests pass.
 **Status**: Complete (live check together with Stage 6)
+
+## Stage 8: Talking checks, timed against the code
+**Goal**: talk-timer's four checks in the interviewer, so voice, code and
+checks are one session.
+**Success Criteria**: At Stop, the panel shows the four checks, and a
+Markdown scorecard is saved beside the JSON: the checks with the lines each
+used, the conversation with each "Your turn", and the final code. "Before
+code" ends at the first snapshot whose code, without comments and spaces,
+differs from the starting code, so the approach comment does not count.
+Whisper's pieces that start within 4 s of each other are joined first, so a
+question split by a pause is still found.
+**Tests**: `test/checks.test.js`, 13 tests.
+- 6 Dec 2026: the server driven without a microphone (`MIC=':99'`): start,
+  a comment-only snapshot, a code snapshot, a mode change, Your turn and stop.
+  The first code was dated at the code snapshot, not the comment; the mode
+  change and the press were saved; the scorecard was written. Claude's reply
+  failed with 401 (the key).
+- On the five sessions from 23 Oct, which have no audio timing, the silence
+  check says so instead of passing.
+**Status**: In Progress: waiting for a live mock.

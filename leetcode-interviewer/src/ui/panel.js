@@ -156,8 +156,10 @@ chrome.commands.getAll().then((commands) => {
 
 stopEl.addEventListener('click', async () => {
   try {
-    const { file } = await post('/stop');
-    if (file) addLine('note', null, `Saved to ${file}`);
+    const { scorecard, checks } = await post('/stop');
+    const mark = { pass: '✓', partial: '½', missed: '✗', check: '?' };
+    for (const check of checks ?? []) addLine('check', null, `${mark[check.result]} ${check.name}: ${check.detail}`);
+    if (scorecard) addLine('note', null, `Scorecard saved to ${scorecard}`);
   } catch (error) {
     addLine('error', null, `Could not stop: ${error.message}`);
   }

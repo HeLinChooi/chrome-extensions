@@ -66,12 +66,30 @@ microphone permission, as `talk start` does. A server started by launchd at
 login would need its own permission, which macOS may refuse without asking,
 leaving the recording silent.
 
-Open a LeetCode problem, click the toolbar icon to open the side panel, and
-click **Start interview**. Talk through the problem out loud. The panel shows
+Open a LeetCode problem, click the toolbar icon to open the side panel,
+choose when the interviewer may speak, and click **Start interview**:
+
+- **Only when I press Your turn** (the default): it never speaks first.
+- **Also by itself**: it may also speak after a minute of silence, when you
+  start coding before giving the approach and its time and space, or when you
+  say something wrong.
+
+Press **Your turn** (or ⌘⇧Y, which works while the editor has the focus)
+when you stop and wait for a reply, as after the Magic Question. The
+shortcut can be changed at `chrome://extensions/shortcuts`.
+
+When you click **Stop interview**, the panel shows the four talking checks
+from the cheat sheet, timed against your code: steps 1 to 4 before code, the
+Magic Question with time and space, unannounced silences of 10 s or more
+before it, and code read aloud. "Before code" ends when code other than
+comments first changes. A Markdown scorecard with the checks, the whole
+conversation and the final code is saved beside the session's JSON.
+ Talk through the problem out loud. The panel shows
 what Whisper heard, in small grey text, and what the interviewer says. The
 microphone is recorded only between **Start interview** and **Stop
 interview**. Click Stop interview only when you have finished the problem. It
-saves the session as JSON in `server/recordings/sessions/`.
+saves the session as JSON, and the scorecard as Markdown, in
+`server/recordings/sessions/`.
 
 Only one interview runs at a time, because there is one microphone. Every
 open panel shows the same conversation. A panel on another tab says which
