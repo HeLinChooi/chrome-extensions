@@ -18,6 +18,27 @@ const statusEl = document.getElementById('status');
 const conversationEl = document.getElementById('conversation');
 const thinkingEl = document.getElementById('thinking');
 const codeEl = document.getElementById('code');
+const modeEl = document.getElementById('mode');
+
+/** The interruption switch, remembered between sessions. */
+function currentMode() {
+  return modeEl.querySelector('input:checked').value;
+}
+try {
+  const saved = localStorage.getItem('mode');
+  const input = saved && modeEl.querySelector(`input[value="${saved === 'interviewer' ? 'interviewer' : 'button'}"]`);
+  if (input) input.checked = true;
+} catch {
+  // Storage unavailable: keep the default, "Only when I press Your turn".
+}
+modeEl.addEventListener('change', () => {
+  try {
+    localStorage.setItem('mode', currentMode());
+  } catch {
+    // Not remembered; it still applies to this interview.
+  }
+  if (serverStatus.state !== 'stopped') post('/mode', { mode: currentMode() }).catch(() => {});
+});
 
 /** The tab the panel is showing; snapshots from other tabs are ignored. */
 let tabId = null;
@@ -116,7 +137,7 @@ startEl.addEventListener('click', async () => {
   conversationEl.replaceChildren();
   startEl.disabled = true;
   try {
-    await post('/start', snapshot);
+    await post('/start', { ...snapshot, mode: currentMode() });
   } catch (error) {
     addLine('error', null, `Could not start: ${error.message}`);
     startEl.disabled = false;

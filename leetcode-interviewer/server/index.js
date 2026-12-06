@@ -84,6 +84,7 @@ async function tick() {
     newSpeech: current.newSpeech,
     nudged: current.nudged,
     sinceTurnPressMs: current.turnPressedAt === null ? null : Date.now() - current.turnPressedAt,
+    mode: current.mode,
   });
   if (!event) return;
 
@@ -115,10 +116,14 @@ async function tick() {
   }
 }
 
-async function start({ slug, language, code }) {
+const MODES = ['button', 'interviewer'];
+
+async function start({ slug, language, code, mode }) {
   const problem = await fetchProblem(slug);
   session = {
     slug, problem, language, code,
+    mode: MODES.includes(mode) ? mode : 'button',
+    modeChanges: [],
     startedAt: Date.now(),
     lastTextAt: Date.now(),
     transcript: [], interviewer: [], decisions: [], pieces: [],
@@ -186,6 +191,16 @@ const server = createServer(async (request, response) => {
         const line = { atMs: elapsedMs() };
         session.turnPresses.push(line.atMs);
         send('turn', line);
+      }
+      response.writeHead(204).end();
+      return;
+    }
+    // The interruption switch can change during an interview.
+    if (request.method === 'POST' && request.url === '/mode') {
+      const { mode } = await readJson(request);
+      if (session && MODES.includes(mode) && mode !== session.mode) {
+        session.mode = mode;
+        session.modeChanges.push({ atMs: elapsedMs(), mode });
       }
       response.writeHead(204).end();
       return;

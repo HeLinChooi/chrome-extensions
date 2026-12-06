@@ -158,3 +158,15 @@ the other events. The prompt test checks that "your-turn" always gets a reply.
   API key file was refused with 401 (invalid key). Copy the key again
   (README, "The API key").
 **Status**: In Progress: waiting for a live reply once the key is replaced.
+
+## Stage 7: The interruption switch
+**Goal**: Coin chooses whether the interviewer may speak first.
+**Success Criteria**: Two settings in the panel, remembered between sessions,
+and changeable during an interview. "Only when I press Your turn" (the
+default) never calls Claude except after the button. "Also by itself" keeps
+the Stage 3 triggers: a minute of silence, coding before the approach and its
+complexity, or something wrong. Each change is saved in the session.
+**Tests**: `nextEvent` in button mode: a pause and a long silence ask
+nothing; the button still gets a reply.
+- 6 Dec 2026: unit tests pass.
+**Status**: Complete (live check together with Stage 6)

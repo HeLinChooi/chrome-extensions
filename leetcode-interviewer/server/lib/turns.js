@@ -9,6 +9,9 @@
  *   waits until the microphone has been quiet for flushMs, so his last words
  *   are cut off and sent to Whisper first, but never more than turnWaitMs.
  *   sinceTurnPressMs is null when the button has not been pressed.
+ *
+ * mode is Coin's switch in the panel. 'button': only 'your-turn', so the
+ * interviewer never speaks first. 'interviewer': all three events.
  * Between these, nothing is sent: that is how the interviewer stays quiet.
  *
  * silentMs is quiet by loudness: fast, but typing or room noise can stop it
@@ -16,8 +19,9 @@
  * which noise does not reset.
  */
 export function nextEvent({ silentMs, textQuietMs, newSpeech, nudged, turnEndMs, textTurnEndMs, longSilenceMs,
-  sinceTurnPressMs, flushMs, turnWaitMs }) {
+  sinceTurnPressMs, flushMs, turnWaitMs, mode }) {
   if (sinceTurnPressMs !== null && (silentMs >= flushMs || sinceTurnPressMs >= turnWaitMs)) return 'your-turn';
+  if (mode === 'button') return null;
   if (newSpeech && (silentMs >= turnEndMs || textQuietMs >= textTurnEndMs)) return 'turn-end';
   if (!nudged && textQuietMs >= longSilenceMs) return 'long-silence';
   return null;

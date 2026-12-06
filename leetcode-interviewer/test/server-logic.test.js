@@ -6,7 +6,7 @@ import { problemText } from '../server/lib/problem.js';
 import { isTrustedRequest } from '../server/lib/origin.js';
 import { userContent, SYSTEM_PROMPT } from '../server/lib/prompt.js';
 
-const turns = { turnEndMs: 2500, textTurnEndMs: 5000, longSilenceMs: 60000, flushMs: 800, turnWaitMs: 6000, sinceTurnPressMs: null };
+const turns = { turnEndMs: 2500, textTurnEndMs: 5000, longSilenceMs: 60000, flushMs: 800, turnWaitMs: 6000, sinceTurnPressMs: null, mode: 'interviewer' };
 
 test('a pause after new speech ends the turn', () => {
   assert.equal(nextEvent({ ...turns, silentMs: 2500, textQuietMs: 2500, newSpeech: true, nudged: false }), 'turn-end');
@@ -51,6 +51,17 @@ test('after "Your turn", typing noise cannot hold the reply longer than 6 s', ()
 
 test('"Your turn" comes before the other events', () => {
   assert.equal(nextEvent({ ...turns, sinceTurnPressMs: 1000, silentMs: 60000, textQuietMs: 60000, newSpeech: true, nudged: false }), 'your-turn');
+});
+
+// The interruption switch. "button": the interviewer never speaks first.
+test('in "only when I press Your turn" mode, a pause or a long silence asks nothing', () => {
+  const button = { ...turns, mode: 'button' };
+  assert.equal(nextEvent({ ...button, silentMs: 3000, textQuietMs: 3000, newSpeech: true, nudged: false }), null);
+  assert.equal(nextEvent({ ...button, silentMs: 60000, textQuietMs: 60000, newSpeech: false, nudged: false }), null);
+});
+
+test('in "only when I press Your turn" mode, the button still gets a reply', () => {
+  assert.equal(nextEvent({ ...turns, mode: 'button', sinceTurnPressMs: 900, silentMs: 800, textQuietMs: 900, newSpeech: true, nudged: false }), 'your-turn');
 });
 
 test('a WAV file is a 44-byte header for 16 kHz mono 16-bit, then the samples', () => {

@@ -61,6 +61,25 @@ button:disabled {
   cursor: default;
 }
 
+#mode {
+  margin: 0 0 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+}
+
+#mode legend {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+#mode label {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin: 2px 0;
+}
+
 kbd {
   font: inherit;
   padding: 0 4px;

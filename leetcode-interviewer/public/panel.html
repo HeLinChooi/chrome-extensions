@@ -12,6 +12,13 @@
     <p class="note">Talk through the problem out loud. When you want a reply, such
       as after the Magic Question, press Your turn (<kbd id="shortcut">⌘⇧Y</kbd>).
       Click Stop interview when you have finished the problem.</p>
+    <fieldset id="mode">
+      <legend>The interviewer speaks</legend>
+      <label><input type="radio" name="mode" value="button" checked> Only when I press Your turn</label>
+      <label><input type="radio" name="mode" value="interviewer"> Also by itself, like an interviewer:
+        after a minute of silence, when I code before giving the approach and its time and space,
+        or when I say something wrong</label>
+    </fieldset>
     <div class="controls">
       <button id="start" type="button" disabled>Start interview</button>
       <button id="turn" type="button" hidden>Your turn</button>
